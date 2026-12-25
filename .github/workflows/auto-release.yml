@@ -68,28 +68,27 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Prepare signing keystore for CI release build
+      - name: Restore debug keystore if missing
         if: steps.check_tag.outputs.exists == 'false'
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/ci-upload.jks"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/ci-upload.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-          else
-            CI_PASS="$(openssl rand -base64 24 | tr -d '\r\n')"
-            echo "::add-mask::$CI_PASS"
-            keytool -genkeypair -v -keystore "$RUNNER_TEMP/ci-upload.jks" \
-              -storepass "$CI_PASS" -alias upload -keypass "$CI_PASS" \
-              -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=GeoStampCam,O=GeoStamp,C=ID"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/ci-upload.jks" >> "$GITHUB_ENV"
-            echo "STORE_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            else
+              keytool -genkeypair -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+
+      - name: Accept Android SDK licenses
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          elif [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
 
       - name: Setup Gradle
@@ -100,14 +99,44 @@ jobs:
 
       - name: Build compact Release APK
         if: steps.check_tag.outputs.exists == 'false'
+        env:
+          SECRET_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
+          KS_PATH="$RUNNER_TEMP/ci-upload.jks"
+          trap 'rm -f "$KS_PATH"' EXIT
+
+          if [ -n "${SECRET_KEYSTORE_BASE64:-}" ] && [ -n "${SECRET_STORE_PASSWORD:-}" ] && [ -n "${SECRET_KEY_PASSWORD:-}" ]; then
+            echo "Using repository release keystore secret."
+            printf '%s' "$SECRET_KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$KS_PATH"
+            KS_STORE_PASS="$SECRET_STORE_PASSWORD"
+            KS_KEY_PASS="$SECRET_KEY_PASSWORD"
+          else
+            echo "Generating ephemeral upload keystore for CI release build."
+            KS_PASS="$(openssl rand -base64 24 | tr -d '\r\n')"
+            echo "::add-mask::$KS_PASS"
+            keytool -genkeypair -keystore "$KS_PATH" \
+              -storepass "$KS_PASS" -alias upload -keypass "$KS_PASS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=GeoStampCam,O=GeoStamp,C=ID"
+            KS_STORE_PASS="$KS_PASS"
+            KS_KEY_PASS="$KS_PASS"
+          fi
+
           if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
-            ./gradlew assembleRelease --no-daemon
+            GRADLE_CMD="./gradlew"
           else
-            gradle assembleRelease --no-daemon
+            GRADLE_CMD="gradle"
           fi
-          rm -f "$RUNNER_TEMP/ci-upload.jks"
+
+          KEYSTORE_PATH="$KS_PATH" \
+          STORE_PASSWORD="$KS_STORE_PASS" \
+          KEY_PASSWORD="$KS_KEY_PASS" \
+          $GRADLE_CMD :app:assembleRelease --no-daemon --no-configuration-cache --stacktrace
+
           mkdir -p dist
           cp app/build/outputs/apk/release/app-release.apk "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
           ls -lh "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
