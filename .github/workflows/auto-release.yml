@@ -36,9 +36,10 @@ jobs:
       - name: Check if release tag already exists
         id: check_tag
         run: |
-          if git rev-parse "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+          git fetch --tags --force
+          if git ls-remote --exit-code --tags origin "refs/tags/${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Tag ${{ steps.version.outputs.tag }} already exists."
+            echo "Tag ${{ steps.version.outputs.tag }} already exists on origin."
           else
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "New version detected: ${{ steps.version.outputs.tag }}"

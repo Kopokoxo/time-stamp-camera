@@ -2,6 +2,14 @@
 
 Semua perubahan penting pada **GeoStamp Cam** akan dicatat di file ini.
 
+## [v1.1] - 2026-12-25
+### Ditambahkan
+- Fitur **Stamp Foto Galeri** dengan tombol khusus **Stamp Foto Galeri** di layar kamera dan ikon tambah di halaman Galeri (menggunakan Android Photo Picker tanpa izin penyimpanan berlebih).
+- Pembacaan otomatis tanggal & koordinat GPS dari metadata EXIF foto asli (jika tersedia).
+- Pengaturan bebas tanggal (`DatePicker`), jam (`TimePicker`), detik, pencarian lokasi/nama jalan (Geocoder), koordinat manual (`Latitude`/`Longitude`), alamat bertingkat per baris, altitude, arah kompas, index number, catatan khusus, peta, dan font.
+- Opsi penyimpanan foto galeri dengan mempertahankan rasio asli foto (tanpa terpotong ke rasio kamera).
+- Pengecekan tag rilis GitHub Actions diperkuat menggunakan `git ls-remote --tags` dan `refs/tags/`.
+
 ## [v1.0] - 2026-12-25
 ### Ditambahkan
 - Kamera real-time CameraX (kamera depan/belakang, tap-to-focus, pinch-to-zoom, flash, rasio `4:3`/`16:9`/`1:1`, grid).
