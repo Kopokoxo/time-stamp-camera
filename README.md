@@ -1,7 +1,7 @@
 # GeoStamp Cam
 
-![Version](https://img.shields.io/badge/versi-v1.1-FFC857?style=for-the-badge)
-![Build](https://img.shields.io/badge/build-2-56B4E9?style=for-the-badge)
+![Version](https://img.shields.io/badge/versi-v1.2-FFC857?style=for-the-badge)
+![Build](https://img.shields.io/badge/build-3-56B4E9?style=for-the-badge)
 ![Platform](https://img.shields.io/badge/Android-7.0%2B-38D39F?style=for-the-badge&logo=android&logoColor=white)
 
 Kamera timestamp Android bergaya klasik ringan dengan **peta mini Google Street View**, **kompas bulat transparan**, **keterangan GPS lengkap**, **ikon bergaya Google Camera**, dan **kustomisasi font watermark**.
@@ -10,7 +10,7 @@ Kamera timestamp Android bergaya klasik ringan dengan **peta mini Google Street 
 
 ## Rilis Terbaru
 
-- **Versi Saat Ini:** `v1.1` (Build `2`)
+- **Versi Saat Ini:** `v1.2` (Build `3`)
 - **Pembaruan Rilis:** Halaman **Releases** di sisi kanan repo akan dibuat dan diperbarui **otomatis** oleh GitHub Actions setiap kali `versionName` di `app/build.gradle.kts` dinaikkan lalu di-push ke branch `main`.
 
 > Unduh APK terbaru langsung melalui menu **Releases** di halaman utama repository ini.
@@ -71,5 +71,6 @@ Workflow GitHub Actions (`.github/workflows/auto-release.yml`) sudah disiapkan a
 
 Lihat rincian lengkap setiap pembaruan di [CHANGELOG.md](CHANGELOG.md).
 
+- **v1.2** — Optimasi ukuran APK Release menjadi **~3,1 MB** dengan mengganti paket ikon berat ke vektor ringan, kompresi ikon launcher, serta mengaktifkan R8 minification & resource shrinking. GitHub Actions kini otomatis merilis APK versi Release yang ringkas.
 - **v1.1** — Tambah fitur **Stamp Foto Galeri** dengan tombol khusus, pembacaan EXIF otomatis, atur tanggal/jam/detik, pencarian nama lokasi & alamat bertingkat, latitude/longitude manual, serta simpan rasio foto asli.
 - **v1.0** — Rilis perdana GeoStamp Cam dengan kompas bulat, peta jalan mini semi-transparan, alamat GPS bertingkat, index number otomatis, 6 font kustom, ikon Google Camera, dan UI 1 tombol gerigi.

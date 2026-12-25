@@ -2,6 +2,13 @@
 
 Semua perubahan penting pada **GeoStamp Cam** akan dicatat di file ini.
 
+## [v1.2] - 2026-12-25
+### Dioptimalkan
+- Ukuran APK Release berhasil diperkecil menjadi **~3,1 MB** dengan mengaktifkan `isMinifyEnabled = true` dan `isShrinkResources = true` (R8).
+- Mengganti dependensi `material-icons-extended` dengan 14 ikon vektor ringan di `res/drawable/` dan mengompresi aset ikon launcher (`ic_launcher_art.png` dari 828 KB menjadi 72 KB).
+- Menambahkan aturan ProGuard/R8 khusus untuk menjaga model data, resource font, CameraX, OkHttp, Coil, dan Play Services Location.
+- Workflow GitHub Actions (`auto-release.yml`) kini otomatis mem-build dan melampirkan APK **Release** yang ringkas ke GitHub Releases.
+
 ## [v1.1] - 2026-12-25
 ### Ditambahkan
 - Fitur **Stamp Foto Galeri** dengan tombol khusus **Stamp Foto Galeri** di layar kamera dan ikon tambah di halaman Galeri (menggunakan Android Photo Picker tanpa izin penyimpanan berlebih).

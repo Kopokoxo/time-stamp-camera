@@ -1,21 +1,35 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# GeoStamp Cam R8/ProGuard rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve line numbers for crash debugging without revealing source filenames
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep app models & enums used with DataStore/state
+-keep class com.example.model.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep font resources referenced dynamically or via R.font
+-keepclassmembers class com.example.R$font {
+    public static <fields>;
+}
+
+# OkHttp optional annotations/platform warnings
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn javax.annotation.**
+-dontwarn org.conscrypt.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.openjsse.**
+
+# CameraX / Guava ListenableFuture warnings
+-dontwarn com.google.common.util.concurrent.**
+-dontwarn androidx.camera.**
+
+# Coil optional decoder warnings
+-dontwarn coil.**
+
+# Play Services Location
+-keepattributes *Annotation*
+-keepclassmembers class * implements android.os.Parcelable {
+    static ** CREATOR;
+}
+

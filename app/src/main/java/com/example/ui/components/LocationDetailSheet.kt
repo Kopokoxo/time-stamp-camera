@@ -20,12 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Streetview
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -104,7 +101,7 @@ fun LocationDetailSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = EmeraldGps)
+                    Icon(painterResource(R.drawable.ic_my_location), contentDescription = null, tint = EmeraldGps, modifier = Modifier.size(22.dp))
                     Column {
                         Text("Detail Lokasi GPS", style = MaterialTheme.typography.titleLarge)
                         Text(
@@ -121,7 +118,7 @@ fun LocationDetailSheet(
                     },
                     modifier = Modifier.testTag("refresh_gps_button")
                 ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = "Perbarui GPS", tint = Color.White)
+                    Icon(Icons.Filled.Refresh, contentDescription = "Perbarui GPS", tint = Color.White)
                 }
             }
 
@@ -174,7 +171,7 @@ fun LocationDetailSheet(
                             modifier = Modifier.testTag("copy_coords_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.ContentCopy,
+                                painter = painterResource(R.drawable.ic_content_copy),
                                 contentDescription = "Salin koordinat",
                                 tint = Color.White,
                                 modifier = Modifier.size(18.dp)
@@ -231,7 +228,7 @@ fun LocationDetailSheet(
                             .height(48.dp)
                             .testTag("open_street_view_button")
                     ) {
-                        Icon(Icons.Rounded.Streetview, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(painterResource(R.drawable.ic_streetview), contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Street View", fontWeight = FontWeight.Bold)
                     }
@@ -242,7 +239,7 @@ fun LocationDetailSheet(
                             .height(48.dp)
                             .testTag("open_maps_button")
                     ) {
-                        Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(18.dp), tint = SkyCyan)
+                        Icon(painterResource(R.drawable.ic_map), contentDescription = null, modifier = Modifier.size(18.dp), tint = SkyCyan)
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Buka Peta", color = Color.White)
                     }
@@ -258,7 +255,7 @@ fun LocationDetailSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Rounded.Explore, contentDescription = null, tint = AmberGold)
+                        Icon(painterResource(R.drawable.ic_explore), contentDescription = null, tint = AmberGold, modifier = Modifier.size(20.dp))
                         Text(
                             text = "Pindah ke area terbuka agar sinyal GPS mengunci lebih cepat.",
                             style = MaterialTheme.typography.bodySmall,

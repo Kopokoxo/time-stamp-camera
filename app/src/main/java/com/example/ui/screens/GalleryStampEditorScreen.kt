@@ -29,15 +29,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CalendarToday
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.LocationOn
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Save
-import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -141,7 +138,7 @@ fun GalleryStampEditorScreen(
                 modifier = Modifier.testTag("editor_back_button")
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Kembali",
                     tint = Color.White
                 )
@@ -178,7 +175,7 @@ fun GalleryStampEditorScreen(
                         color = ObsidianBg
                     )
                 } else {
-                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(17.dp))
+                    Icon(painterResource(R.drawable.ic_save), contentDescription = null, modifier = Modifier.size(17.dp))
                 }
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Simpan", fontWeight = FontWeight.Bold)
@@ -229,9 +226,9 @@ fun GalleryStampEditorScreen(
         ) {
             Column(modifier = Modifier.fillMaxSize().navigationBarsPadding()) {
                 val tabs = listOf(
-                    Triple("Waktu", Icons.Rounded.Schedule, 0),
-                    Triple("Lokasi", Icons.Rounded.LocationOn, 1),
-                    Triple("Font & Gaya", Icons.Rounded.Palette, 2)
+                    Triple("Waktu", R.drawable.ic_schedule, 0),
+                    Triple("Lokasi", -1, 1),
+                    Triple("Font & Gaya", R.drawable.ic_palette, 2)
                 )
                 TabRow(
                     selectedTabIndex = selectedTab,
@@ -247,12 +244,18 @@ fun GalleryStampEditorScreen(
                         }
                     }
                 ) {
-                    tabs.forEach { (title, icon, idx) ->
+                    tabs.forEach { (title, iconRes, idx) ->
                         Tab(
                             selected = selectedTab == idx,
                             onClick = { selectedTab = idx },
                             text = { Text(title, fontSize = 12.sp, maxLines = 1) },
-                            icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            icon = {
+                                if (iconRes != -1) {
+                                    Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
+                                } else {
+                                    Icon(Icons.Filled.LocationOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                            },
                             selectedContentColor = AmberGold,
                             unselectedContentColor = SoftGray,
                             modifier = Modifier.testTag("editor_tab_$idx")
@@ -349,7 +352,7 @@ private fun TimeEditorTab(
                     .height(50.dp)
                     .testTag("pick_date_button")
             ) {
-                Icon(Icons.Rounded.CalendarToday, contentDescription = null, tint = AmberGold, modifier = Modifier.size(16.dp))
+                Icon(painterResource(R.drawable.ic_calendar), contentDescription = null, tint = AmberGold, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(dateLabel, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 12.sp)
             }
@@ -375,7 +378,7 @@ private fun TimeEditorTab(
                     .height(50.dp)
                     .testTag("pick_time_button")
             ) {
-                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = SkyCyan, modifier = Modifier.size(16.dp))
+                Icon(painterResource(R.drawable.ic_schedule), contentDescription = null, tint = SkyCyan, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(timeLabel, color = Color.White, fontSize = 13.sp)
             }
@@ -525,7 +528,7 @@ private fun LocationEditorTab(
                     if (editorState.isSearchingPlaces) {
                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = ObsidianBg)
                     } else {
-                        Icon(Icons.Rounded.Search, contentDescription = "Cari lokasi", tint = ObsidianBg)
+                        Icon(Icons.Filled.Search, contentDescription = "Cari lokasi", tint = ObsidianBg)
                     }
                 }
             }
@@ -549,7 +552,7 @@ private fun LocationEditorTab(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = SkyCyan, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = SkyCyan, modifier = Modifier.size(18.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(place.displayTitle, color = Color.White, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(place.addressLine, color = SoftGray, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -569,7 +572,7 @@ private fun LocationEditorTab(
             FilterChip(
                 selected = false,
                 onClick = onUseCurrentGps,
-                leadingIcon = { Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(15.dp)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_my_location), contentDescription = null, modifier = Modifier.size(15.dp)) },
                 label = { Text("GPS Saat Ini") },
                 modifier = Modifier.testTag("editor_use_current_gps")
             )
@@ -753,7 +756,7 @@ private fun StyleEditorTab(
                     ) {
                         if (selected) {
                             Icon(
-                                Icons.Rounded.Check,
+                                Icons.Filled.Check,
                                 contentDescription = colorOpt.label,
                                 tint = if (colorOpt == StampColorOption.DARK) Color.White else ObsidianBg,
                                 modifier = Modifier.size(16.dp)

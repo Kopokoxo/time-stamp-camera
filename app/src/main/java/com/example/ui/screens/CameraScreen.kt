@@ -37,11 +37,9 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Cameraswitch
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -288,7 +286,7 @@ fun CameraScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
-                                imageVector = Icons.Rounded.Settings,
+                                imageVector = Icons.Filled.Settings,
                                 contentDescription = "Pengaturan kamera dan timestamp",
                                 tint = Color.White,
                                 modifier = Modifier.size(24.dp)
@@ -333,7 +331,7 @@ fun CameraScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AddPhotoAlternate,
+                            painter = painterResource(R.drawable.ic_add_photo),
                             contentDescription = "Tambah timestamp foto dari galeri",
                             tint = AmberGold,
                             modifier = Modifier.size(19.dp)
@@ -420,7 +418,7 @@ private fun ShutterDock(
             } else {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(
-                        imageVector = Icons.Rounded.PhotoLibrary,
+                        painter = painterResource(R.drawable.ic_photo_library),
                         contentDescription = "Buka galeri foto",
                         tint = Color.White,
                         modifier = Modifier.size(24.dp)
@@ -462,7 +460,7 @@ private fun ShutterDock(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
-                    imageVector = Icons.Rounded.Cameraswitch,
+                    painter = painterResource(R.drawable.ic_cameraswitch),
                     contentDescription = "Ganti kamera depan atau belakang",
                     tint = Color.White,
                     modifier = Modifier.size(26.dp)
@@ -504,7 +502,7 @@ private fun CameraFallbackState(
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                 Icon(
-                    imageVector = Icons.Rounded.CameraAlt,
+                    painter = painterResource(R.drawable.ic_camera_alt),
                     contentDescription = null,
                     tint = AmberGold,
                     modifier = Modifier.size(30.dp)

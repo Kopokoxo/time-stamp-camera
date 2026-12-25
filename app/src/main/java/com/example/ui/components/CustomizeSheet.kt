@@ -21,12 +21,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FontDownload
-import androidx.compose.material.icons.rounded.Map
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -147,7 +146,7 @@ fun CustomizeSheet(
                     modifier = Modifier.testTag("close_customize_button")
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Close,
+                        imageVector = Icons.Filled.Close,
                         contentDescription = "Tutup pengaturan",
                         tint = Color.White
                     )
@@ -184,9 +183,9 @@ fun CustomizeSheet(
             Spacer(modifier = Modifier.height(10.dp))
 
             val tabs = listOf(
-                Triple("Font & Gaya", Icons.Rounded.FontDownload, 0),
-                Triple("Peta & GPS", Icons.Rounded.Map, 1),
-                Triple("Kamera & Data", Icons.Rounded.Settings, 2)
+                Triple("Font & Gaya", R.drawable.ic_font_download, 0),
+                Triple("Peta & GPS", R.drawable.ic_map, 1),
+                Triple("Kamera & Data", -1, 2)
             )
             TabRow(
                 selectedTabIndex = selectedTab,
@@ -202,7 +201,7 @@ fun CustomizeSheet(
                     }
                 }
             ) {
-                tabs.forEach { (title, icon, idx) ->
+                tabs.forEach { (title, iconRes, idx) ->
                     Tab(
                         selected = selectedTab == idx,
                         onClick = { selectedTab = idx },
@@ -215,7 +214,13 @@ fun CustomizeSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                         },
-                        icon = { Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        icon = {
+                            if (iconRes != -1) {
+                                Icon(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(18.dp))
+                            } else {
+                                Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
+                            }
+                        },
                         selectedContentColor = AmberGold,
                         unselectedContentColor = SoftGray,
                         modifier = Modifier.testTag("customize_tab_$idx")
@@ -341,7 +346,7 @@ private fun FontAndStyleTab(
                         ) {
                             if (selected) {
                                 Icon(
-                                    imageVector = Icons.Rounded.Check,
+                                    imageVector = Icons.Filled.Check,
                                     contentDescription = colorOpt.label,
                                     tint = if (colorOpt == StampColorOption.DARK) Color.White else ObsidianBg,
                                     modifier = Modifier.size(18.dp)
@@ -418,7 +423,7 @@ private fun MapAndGpsTab(
                 .height(48.dp)
                 .testTag("open_location_from_settings")
         ) {
-            Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = SkyCyan, modifier = Modifier.size(18.dp))
+            Icon(painterResource(R.drawable.ic_my_location), contentDescription = null, tint = SkyCyan, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.size(8.dp))
             Text("Detail GPS & Buka Google Street View", color = Color.White)
         }

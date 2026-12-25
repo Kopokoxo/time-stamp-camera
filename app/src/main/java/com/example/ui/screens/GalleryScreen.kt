@@ -24,11 +24,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.PhotoLibrary
-import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -104,7 +104,7 @@ fun GalleryScreen(
                         modifier = Modifier.testTag("gallery_back_button")
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali ke kamera",
                             tint = Color.White
                         )
@@ -126,7 +126,7 @@ fun GalleryScreen(
                         modifier = Modifier.testTag("gallery_import_stamp_button")
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.AddPhotoAlternate,
+                            painter = painterResource(R.drawable.ic_add_photo),
                             contentDescription = "Tambah timestamp foto dari galeri",
                             tint = AmberGold
                         )
@@ -142,7 +142,7 @@ fun GalleryScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
+                            painter = painterResource(R.drawable.ic_photo_library),
                             contentDescription = null,
                             tint = AmberGold.copy(alpha = 0.7f),
                             modifier = Modifier.size(56.dp)
@@ -208,7 +208,7 @@ fun GalleryScreen(
                 ) {
                     IconButton(onClick = { selectedPhoto = null }) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Tutup pratinjau",
                             tint = Color.White
                         )
@@ -240,13 +240,13 @@ fun GalleryScreen(
                         },
                         modifier = Modifier.testTag("share_photo_button")
                     ) {
-                        Icon(Icons.Rounded.Share, contentDescription = "Bagikan foto", tint = Color.White)
+                        Icon(Icons.Filled.Share, contentDescription = "Bagikan foto", tint = Color.White)
                     }
                     IconButton(
                         onClick = { photoToDelete = photo },
                         modifier = Modifier.testTag("delete_photo_button")
                     ) {
-                        Icon(Icons.Rounded.Delete, contentDescription = "Hapus foto", tint = CoralAlert)
+                        Icon(Icons.Filled.Delete, contentDescription = "Hapus foto", tint = CoralAlert)
                     }
                 }
 

@@ -68,16 +68,28 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Restore debug keystore for CI build
+      - name: Prepare signing keystore for CI release build
         if: steps.check_tag.outputs.exists == 'false'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -f debug.keystore.base64 ]; then
-            tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
-          elif [ ! -f debug.keystore ]; then
-            keytool -genkeypair -v -keystore debug.keystore \
-              -storepass android -alias androiddebugkey -keypass android \
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 -d > "$RUNNER_TEMP/ci-upload.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/ci-upload.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            CI_PASS="$(openssl rand -base64 24 | tr -d '\r\n')"
+            echo "::add-mask::$CI_PASS"
+            keytool -genkeypair -v -keystore "$RUNNER_TEMP/ci-upload.jks" \
+              -storepass "$CI_PASS" -alias upload -keypass "$CI_PASS" \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=GeoStampCam,O=GeoStamp,C=ID"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/ci-upload.jks" >> "$GITHUB_ENV"
+            echo "STORE_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$CI_PASS" >> "$GITHUB_ENV"
           fi
 
       - name: Setup Gradle
@@ -86,17 +98,19 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Build APK
+      - name: Build compact Release APK
         if: steps.check_tag.outputs.exists == 'false'
         run: |
           if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x gradlew
-            ./gradlew assembleDebug --no-daemon
+            ./gradlew assembleRelease --no-daemon
           else
-            gradle assembleDebug --no-daemon
+            gradle assembleRelease --no-daemon
           fi
+          rm -f "$RUNNER_TEMP/ci-upload.jks"
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
+          ls -lh "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
 
       - name: Extract release notes from CHANGELOG.md
         if: steps.check_tag.outputs.exists == 'false'
