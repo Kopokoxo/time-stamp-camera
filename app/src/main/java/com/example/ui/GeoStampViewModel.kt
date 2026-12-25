@@ -2,11 +2,15 @@ package com.example.ui
 
 import android.app.Application
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.ExifInterface
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.GeocodedPlace
 import com.example.data.LocationTracker
 import com.example.data.MediaGalleryRepository
+import com.example.data.PhotoImportHelper
 import com.example.data.PhotoStampRenderer
 import com.example.data.StampPreferencesRepository
 import com.example.data.StreetMapTileRepository
@@ -15,6 +19,7 @@ import com.example.model.CapturedPhoto
 import com.example.model.FlashOption
 import com.example.model.GpsTelemetry
 import com.example.model.StampConfig
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -27,8 +32,23 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.abs
+
+data class GalleryEditorState(
+    val sourceFile: File? = null,
+    val imageAspectRatio: Float = 0.75f,
+    val originalExifDateMillis: Long? = null,
+    val customTimestampMillis: Long = System.currentTimeMillis(),
+    val customTelemetry: GpsTelemetry = GpsTelemetry(hasPermission = true),
+    val editorConfig: StampConfig = StampConfig(),
+    val editorMapBitmap: Bitmap? = null,
+    val isLoadingEditorMap: Boolean = false,
+    val isSearchingPlaces: Boolean = false,
+    val searchResults: List<GeocodedPlace> = emptyList(),
+    val isSaving: Boolean = false
+)
 
 data class CameraUiState(
     val currentScreen: AppScreen = AppScreen.Camera,
@@ -44,7 +64,8 @@ data class CameraUiState(
     val galleryPhotos: List<CapturedPhoto> = emptyList(),
     val showCustomizeSheet: Boolean = false,
     val showLocationSheet: Boolean = false,
-    val customizeInitialTab: Int = 0
+    val customizeInitialTab: Int = 0,
+    val editorState: GalleryEditorState = GalleryEditorState()
 )
 
 class GeoStampViewModel(application: Application) : AndroidViewModel(application) {
@@ -54,6 +75,7 @@ class GeoStampViewModel(application: Application) : AndroidViewModel(application
     private val mapRepo = StreetMapTileRepository(application)
     private val renderer = PhotoStampRenderer(application)
     private val galleryRepo = MediaGalleryRepository(application)
+    private val importHelper = PhotoImportHelper(application)
 
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
@@ -66,6 +88,7 @@ class GeoStampViewModel(application: Application) : AndroidViewModel(application
     private var lastMapZoom: Int? = null
     private var lastMapStyleId: String? = null
     private var mapFetchJob: Job? = null
+    private var editorMapFetchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -173,10 +196,6 @@ class GeoStampViewModel(application: Application) : AndroidViewModel(application
         _uiState.update { it.copy(zoomRatio = zoom.coerceIn(0.5f, 8f)) }
     }
 
-    fun setCapturing(capturing: Boolean) {
-        _uiState.update { it.copy(isCapturing = capturing) }
-    }
-
     fun handleCapturedPhotoFile(file: File, isFrontCamera: Boolean) {
         val snapshot = _uiState.value
         val captureTime = System.currentTimeMillis()
@@ -188,7 +207,9 @@ class GeoStampViewModel(application: Application) : AndroidViewModel(application
                 config = snapshot.config,
                 telemetry = snapshot.telemetry,
                 mapBitmap = snapshot.miniMapBitmap,
-                capturedAtMillis = captureTime
+                capturedAtMillis = captureTime,
+                cropToAspectRatio = true,
+                deleteSourceAfter = true
             )
             _uiState.update { it.copy(isCapturing = false) }
             if (uri != null) {
@@ -201,6 +222,275 @@ class GeoStampViewModel(application: Application) : AndroidViewModel(application
                 _events.tryEmit("Gagal menyimpan foto")
             }
         }
+    }
+
+    // --- Gallery Photo Timestamp Editor ---
+
+    fun importPhotoForStamping(uri: Uri) {
+        viewModelScope.launch {
+            val meta = importHelper.copyUriAndReadMetadata(uri)
+            if (meta == null) {
+                _events.tryEmit("Gagal membuka foto dari galeri")
+                return@launch
+            }
+
+            val aspectRatio = withContext(Dispatchers.IO) {
+                readOrientedAspectRatio(meta.tempFile)
+            }
+
+            val snapshot = _uiState.value
+            val initialTime = meta.dateTakenMillis ?: System.currentTimeMillis()
+            val hasExifLoc = meta.latitude != null && meta.longitude != null
+            val initialTel = if (hasExifLoc) {
+                GpsTelemetry(
+                    latitude = meta.latitude,
+                    longitude = meta.longitude,
+                    altitudeMeters = meta.altitudeMeters ?: snapshot.telemetry.altitudeMeters,
+                    speedMps = 0f,
+                    headingDegrees = snapshot.telemetry.headingDegrees,
+                    hasPermission = true,
+                    isGpsEnabled = true
+                )
+            } else {
+                snapshot.telemetry.copy(hasPermission = true)
+            }
+
+            _uiState.update {
+                it.copy(
+                    currentScreen = AppScreen.GalleryEditor,
+                    editorState = GalleryEditorState(
+                        sourceFile = meta.tempFile,
+                        imageAspectRatio = aspectRatio,
+                        originalExifDateMillis = meta.dateTakenMillis,
+                        customTimestampMillis = initialTime,
+                        customTelemetry = initialTel,
+                        editorConfig = snapshot.config,
+                        editorMapBitmap = if (!hasExifLoc) snapshot.miniMapBitmap else null,
+                        searchResults = emptyList()
+                    )
+                )
+            }
+
+            val lat = initialTel.latitude
+            val lon = initialTel.longitude
+            if (lat != null && lon != null) {
+                refreshEditorMap(lat, lon)
+                if (hasExifLoc || initialTel.addressLines.isEmpty()) {
+                    reverseGeocodeEditorCoords(lat, lon)
+                }
+            }
+        }
+    }
+
+    fun updateEditorTimestamp(millis: Long) {
+        _uiState.update {
+            it.copy(editorState = it.editorState.copy(customTimestampMillis = millis))
+        }
+    }
+
+    fun updateEditorConfig(transform: (StampConfig) -> StampConfig) {
+        val prev = _uiState.value.editorState.editorConfig
+        val next = transform(prev)
+        _uiState.update {
+            it.copy(editorState = it.editorState.copy(editorConfig = next))
+        }
+        if (prev.mapStyle != next.mapStyle || prev.mapZoom != next.mapZoom) {
+            val tel = _uiState.value.editorState.customTelemetry
+            if (tel.latitude != null && tel.longitude != null) {
+                refreshEditorMap(tel.latitude, tel.longitude)
+            }
+        }
+    }
+
+    fun updateEditorTelemetry(transform: (GpsTelemetry) -> GpsTelemetry) {
+        _uiState.update {
+            it.copy(
+                editorState = it.editorState.copy(
+                    customTelemetry = transform(it.editorState.customTelemetry)
+                )
+            )
+        }
+    }
+
+    fun applyEditorManualCoordinates(lat: Double, lon: Double) {
+        val safeLat = lat.coerceIn(-85.0, 85.0)
+        val safeLon = lon.coerceIn(-180.0, 180.0)
+        _uiState.update {
+            it.copy(
+                editorState = it.editorState.copy(
+                    customTelemetry = it.editorState.customTelemetry.copy(
+                        latitude = safeLat,
+                        longitude = safeLon,
+                        hasPermission = true
+                    ),
+                    searchResults = emptyList()
+                )
+            )
+        }
+        refreshEditorMap(safeLat, safeLon)
+        reverseGeocodeEditorCoords(safeLat, safeLon)
+    }
+
+    fun searchEditorPlaces(query: String) {
+        if (query.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(editorState = it.editorState.copy(isSearchingPlaces = true)) }
+            val results = importHelper.searchPlaces(query)
+            _uiState.update {
+                it.copy(
+                    editorState = it.editorState.copy(
+                        isSearchingPlaces = false,
+                        searchResults = results
+                    )
+                )
+            }
+            if (results.isEmpty()) {
+                _events.tryEmit("Lokasi tidak ditemukan")
+            }
+        }
+    }
+
+    fun applySearchedPlace(place: GeocodedPlace) {
+        _uiState.update {
+            it.copy(
+                editorState = it.editorState.copy(
+                    customTelemetry = it.editorState.customTelemetry.copy(
+                        latitude = place.latitude,
+                        longitude = place.longitude,
+                        addressLine = place.addressLine,
+                        addressLines = place.addressLines,
+                        subArea = place.subArea,
+                        hasPermission = true
+                    ),
+                    searchResults = emptyList()
+                )
+            )
+        }
+        refreshEditorMap(place.latitude, place.longitude)
+    }
+
+    fun useCurrentGpsInEditor() {
+        val current = _uiState.value.telemetry
+        if (!current.hasLocation) {
+            _events.tryEmit("Sinyal GPS saat ini belum terkunci")
+            return
+        }
+        _uiState.update {
+            it.copy(
+                editorState = it.editorState.copy(
+                    customTelemetry = current.copy(hasPermission = true),
+                    editorMapBitmap = _uiState.value.miniMapBitmap,
+                    searchResults = emptyList()
+                )
+            )
+        }
+        val lat = current.latitude!!
+        val lon = current.longitude!!
+        refreshEditorMap(lat, lon)
+    }
+
+    private fun refreshEditorMap(lat: Double, lon: Double) {
+        val cfg = _uiState.value.editorState.editorConfig
+        editorMapFetchJob?.cancel()
+        editorMapFetchJob = viewModelScope.launch {
+            _uiState.update { it.copy(editorState = it.editorState.copy(isLoadingEditorMap = true)) }
+            val bmp = mapRepo.getMiniMapBitmap(
+                latitude = lat,
+                longitude = lon,
+                zoom = cfg.mapZoom,
+                style = cfg.mapStyle,
+                outputSizePx = 360
+            )
+            _uiState.update {
+                it.copy(editorState = it.editorState.copy(editorMapBitmap = bmp, isLoadingEditorMap = false))
+            }
+        }
+    }
+
+    private fun reverseGeocodeEditorCoords(lat: Double, lon: Double) {
+        viewModelScope.launch {
+            val place = importHelper.reverseGeocode(lat, lon) ?: return@launch
+            _uiState.update {
+                it.copy(
+                    editorState = it.editorState.copy(
+                        customTelemetry = it.editorState.customTelemetry.copy(
+                            addressLine = place.addressLine,
+                            addressLines = place.addressLines,
+                            subArea = place.subArea
+                        )
+                    )
+                )
+            }
+        }
+    }
+
+    fun saveEditedPhoto() {
+        val ed = _uiState.value.editorState
+        val srcFile = ed.sourceFile ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(editorState = it.editorState.copy(isSaving = true)) }
+            val uri = renderer.stampAndSavePhoto(
+                sourceFile = srcFile,
+                isFrontCamera = false,
+                config = ed.editorConfig,
+                telemetry = ed.customTelemetry,
+                mapBitmap = ed.editorMapBitmap,
+                capturedAtMillis = ed.customTimestampMillis,
+                cropToAspectRatio = false,
+                deleteSourceAfter = false
+            )
+            if (uri != null) {
+                val incremented = _uiState.value.config.copy(
+                    nextIndexNumber = ed.editorConfig.nextIndexNumber + 1
+                )
+                _uiState.update {
+                    it.copy(
+                        config = incremented,
+                        editorState = it.editorState.copy(
+                            isSaving = false,
+                            editorConfig = it.editorState.editorConfig.copy(
+                                nextIndexNumber = ed.editorConfig.nextIndexNumber + 1
+                            )
+                        )
+                    )
+                }
+                prefsRepo.saveConfig(incremented)
+                _events.tryEmit("Foto timestamp tersimpan di Pictures/GeoStampCam")
+                refreshGallery()
+            } else {
+                _uiState.update { it.copy(editorState = it.editorState.copy(isSaving = false)) }
+                _events.tryEmit("Gagal menyimpan foto")
+            }
+        }
+    }
+
+    fun closeGalleryEditor() {
+        _uiState.value.editorState.sourceFile?.let { file ->
+            runCatching { file.delete() }
+        }
+        _uiState.update {
+            it.copy(
+                currentScreen = AppScreen.Camera,
+                editorState = GalleryEditorState()
+            )
+        }
+    }
+
+    private fun readOrientedAspectRatio(file: File): Float {
+        val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, opts)
+        if (opts.outWidth <= 0 || opts.outHeight <= 0) return 0.75f
+        val orientation = runCatching {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val swapped = orientation == ExifInterface.ORIENTATION_ROTATE_90 ||
+            orientation == ExifInterface.ORIENTATION_ROTATE_270
+        val w = if (swapped) opts.outHeight else opts.outWidth
+        val h = if (swapped) opts.outWidth else opts.outHeight
+        return (w.toFloat() / h.toFloat()).coerceIn(0.45f, 2.2f)
     }
 
     fun emitMessage(message: String) {

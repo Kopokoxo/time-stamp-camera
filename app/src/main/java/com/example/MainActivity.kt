@@ -32,6 +32,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.example.model.AppScreen
 import com.example.ui.GeoStampViewModel
@@ -39,6 +40,7 @@ import com.example.ui.components.CustomizeSheet
 import com.example.ui.components.LocationDetailSheet
 import com.example.ui.screens.CameraScreen
 import com.example.ui.screens.GalleryScreen
+import com.example.ui.screens.GalleryStampEditorScreen
 import com.example.ui.theme.GeoStampTheme
 import com.example.ui.theme.ObsidianBg
 import kotlinx.coroutines.flow.collectLatest
@@ -83,6 +85,20 @@ private fun GeoStampApp(viewModel: GeoStampViewModel = viewModel()) {
             results[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
             checkLocationPerm()
         viewModel.onPermissionsState(hasLocationPermission)
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importPhotoForStamping(uri)
+        }
+    }
+
+    val openPhotoPicker = {
+        photoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
     }
 
     LaunchedEffect(Unit) {
@@ -155,12 +171,26 @@ private fun GeoStampApp(viewModel: GeoStampViewModel = viewModel()) {
                         onCaptureError = viewModel::emitMessage,
                         onOpenSettings = { viewModel.openCustomizeSheet(0) },
                         onOpenLocationDetail = viewModel::openLocationSheet,
-                        onOpenGallery = { viewModel.navigateTo(AppScreen.Gallery) }
+                        onOpenGallery = { viewModel.navigateTo(AppScreen.Gallery) },
+                        onPickGalleryPhoto = openPhotoPicker
                     )
                     AppScreen.Gallery -> GalleryScreen(
                         photos = uiState.galleryPhotos,
                         onBack = { viewModel.navigateTo(AppScreen.Camera) },
+                        onPickGalleryPhoto = openPhotoPicker,
                         onDeletePhoto = { viewModel.deletePhoto(it.uri) }
+                    )
+                    AppScreen.GalleryEditor -> GalleryStampEditorScreen(
+                        editorState = uiState.editorState,
+                        onBack = viewModel::closeGalleryEditor,
+                        onUpdateTimestamp = viewModel::updateEditorTimestamp,
+                        onUpdateConfig = viewModel::updateEditorConfig,
+                        onUpdateTelemetry = viewModel::updateEditorTelemetry,
+                        onApplyManualCoords = viewModel::applyEditorManualCoordinates,
+                        onSearchPlaces = viewModel::searchEditorPlaces,
+                        onSelectPlace = viewModel::applySearchedPlace,
+                        onUseCurrentGps = viewModel::useCurrentGpsInEditor,
+                        onSave = viewModel::saveEditedPhoto
                     )
                 }
             }

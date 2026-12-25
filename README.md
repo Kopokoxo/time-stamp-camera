@@ -34,6 +34,10 @@ Kamera timestamp Android bergaya klasik ringan dengan **peta mini Google Street 
 - **Antarmuka Minimalis (1 Tombol Gerigi):**
   - Seluruh pengaturan kamera (Flash, Rasio `4:3` / `16:9` / `1:1`, Garis Grid), font, transparansi peta, kompas, dan nomor index terpusat di **1 tombol gerigi** di sudut kanan atas.
   - Ketuk **peta mini** untuk membuka detail GPS, menyalin koordinat, atau membuka lokasi langsung di **Google Street View** / **Google Maps**.
+- **Stamp Foto dari Galeri (Waktu & Lokasi Kustom):**
+  - Tombol khusus **Stamp Foto Galeri** di layar kamera dan galeri (memakai Android Photo Picker tanpa izin penyimpanan berlebih).
+  - Otomatis membaca tanggal & koordinat EXIF asli foto jika tersedia, lalu bisa diubah bebas: tanggal, jam, detik, pencarian nama lokasi/jalan, latitude/longitude manual, alamat per baris, altitude, arah kompas, index number, catatan, dan font.
+  - Menyimpan hasil dengan rasio foto asli ke album **`Pictures/GeoStampCam`**.
 - **6 Pilihan Font Watermark Lokal:**
   - Jakarta Sans, Oswald, JetBrains Mono, Space Grotesk, Poppins, dan Playfair Display (tersimpan langsung di dalam APK agar tampil konsisten tanpa internet).
 - **Kamera & Galeri Asli:**

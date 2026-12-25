@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Cameraswitch
 import androidx.compose.material.icons.rounded.PhotoLibrary
@@ -99,7 +100,8 @@ fun CameraScreen(
     onCaptureError: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLocationDetail: () -> Unit,
-    onOpenGallery: () -> Unit
+    onOpenGallery: () -> Unit,
+    onPickGalleryPhoto: () -> Unit
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -304,6 +306,42 @@ fun CameraScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(Color.White.copy(alpha = 0.72f))
+                        )
+                    }
+                }
+            }
+
+            // Dedicated button to add timestamp to an existing gallery photo
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    onClick = onPickGalleryPhoto,
+                    shape = CircleShape,
+                    color = GlassPanel,
+                    border = androidx.compose.foundation.BorderStroke(0.9.dp, GlassBorder),
+                    modifier = Modifier
+                        .height(48.dp)
+                        .testTag("stamp_gallery_photo_button")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AddPhotoAlternate,
+                            contentDescription = "Tambah timestamp foto dari galeri",
+                            tint = AmberGold,
+                            modifier = Modifier.size(19.dp)
+                        )
+                        Text(
+                            text = "Stamp Foto Galeri",
+                            color = Color.White,
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }

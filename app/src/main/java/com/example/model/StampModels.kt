@@ -259,4 +259,5 @@ data class CapturedPhoto(
 sealed interface AppScreen {
     data object Camera : AppScreen
     data object Gallery : AppScreen
+    data object GalleryEditor : AppScreen
 }

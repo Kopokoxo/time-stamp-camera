@@ -45,10 +45,18 @@ class PhotoStampRenderer(private val context: Context) {
         config: StampConfig,
         telemetry: GpsTelemetry,
         mapBitmap: Bitmap?,
-        capturedAtMillis: Long
+        capturedAtMillis: Long,
+        cropToAspectRatio: Boolean = true,
+        deleteSourceAfter: Boolean = true
     ): Uri? = withContext(Dispatchers.IO) {
         val rawBitmap = BitmapFactory.decodeFile(sourceFile.absolutePath) ?: return@withContext null
-        val oriented = applyExifOrientationAndCrop(rawBitmap, sourceFile.absolutePath, isFrontCamera, config.aspectRatio)
+        val oriented = applyExifOrientationAndCrop(
+            bitmap = rawBitmap,
+            path = sourceFile.absolutePath,
+            isFrontCamera = isFrontCamera,
+            aspectRatio = config.aspectRatio,
+            cropToAspectRatio = cropToAspectRatio
+        )
         if (oriented != rawBitmap) rawBitmap.recycle()
 
         val mutable = oriented.copy(Bitmap.Config.ARGB_8888, true)
@@ -59,7 +67,9 @@ class PhotoStampRenderer(private val context: Context) {
 
         val uri = saveToMediaStore(mutable, capturedAtMillis, telemetry)
         mutable.recycle()
-        runCatching { sourceFile.delete() }
+        if (deleteSourceAfter) {
+            runCatching { sourceFile.delete() }
+        }
         uri
     }
 
@@ -67,7 +77,8 @@ class PhotoStampRenderer(private val context: Context) {
         bitmap: Bitmap,
         path: String,
         isFrontCamera: Boolean,
-        aspectRatio: CameraAspectRatio
+        aspectRatio: CameraAspectRatio,
+        cropToAspectRatio: Boolean
     ): Bitmap {
         val exif = runCatching { ExifInterface(path) }.getOrNull()
         val orientation = exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
@@ -86,6 +97,8 @@ class PhotoStampRenderer(private val context: Context) {
         val rotated = if (!matrix.isIdentity) {
             Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
         } else bitmap
+
+        if (!cropToAspectRatio) return rotated
 
         // Crop to selected portrait/landscape aspect ratio matching preview
         val targetRatio = if (rotated.height >= rotated.width) {

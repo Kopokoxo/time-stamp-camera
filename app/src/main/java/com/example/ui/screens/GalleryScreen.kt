@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Share
@@ -68,6 +69,7 @@ import java.util.Locale
 fun GalleryScreen(
     photos: List<CapturedPhoto>,
     onBack: () -> Unit,
+    onPickGalleryPhoto: () -> Unit,
     onDeletePhoto: (CapturedPhoto) -> Unit
 ) {
     var selectedPhoto by remember { mutableStateOf<CapturedPhoto?>(null) }
@@ -117,6 +119,16 @@ fun GalleryScreen(
                             text = "${photos.size} foto tersimpan",
                             style = MaterialTheme.typography.bodySmall,
                             color = SoftGray
+                        )
+                    }
+                    IconButton(
+                        onClick = onPickGalleryPhoto,
+                        modifier = Modifier.testTag("gallery_import_stamp_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AddPhotoAlternate,
+                            contentDescription = "Tambah timestamp foto dari galeri",
+                            tint = AmberGold
                         )
                     }
                 }
