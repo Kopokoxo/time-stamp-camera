@@ -1,0 +1,16 @@
+# Changelog
+
+Semua perubahan penting pada **GeoStamp Cam** akan dicatat di file ini.
+
+## [v1.0] - 2026-12-25
+### Ditambahkan
+- Kamera real-time CameraX (kamera depan/belakang, tap-to-focus, pinch-to-zoom, flash, rasio `4:3`/`16:9`/`1:1`, grid).
+- Kompas bulat transparan (`N`/`E`/`S`/`W` + jarum biru) di sudut kiri atas menggunakan sensor kompas perangkat.
+- Peta jalan mini semi-transparan bergaya Google Street View di sudut kiri bawah (pilihan *Google Street*, *OSM Klasik*, *Mode Gelap*).
+- Teks timestamp putih rata kanan bertingkat tanpa kotak latar: tanggal & jam, koordinat DMS/Desimal, arah derajat, alamat GPS per baris, Altitude, Speed, dan Index number otomatis.
+- 6 pilihan font kustom lokal untuk watermark (*Jakarta Sans*, *Oswald*, *JetBrains Mono*, *Space Grotesk*, *Poppins*, *Playfair*).
+- Pengaturan terpusat dalam 1 tombol gerigi di sudut kanan atas.
+- Detail lokasi GPS dengan pintasan ke Google Street View dan Google Maps.
+- Galeri bawaan (`Pictures/GeoStampCam`) dengan pratinjau zoom, bagikan, dan hapus foto.
+- Adaptive launcher icon bergaya Google Camera.
+- Workflow GitHub Actions untuk pembaruan badge `README.md` dan pembuatan GitHub Release APK otomatis berdasarkan `versionName`.

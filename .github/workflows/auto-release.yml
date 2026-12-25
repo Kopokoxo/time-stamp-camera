@@ -1,0 +1,117 @@
+name: Auto Release & Update README
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Read version from app/build.gradle.kts
+        id: version
+        run: |
+          VERSION_NAME=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -n 1)
+          VERSION_CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -n 1)
+          echo "name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "Detected version: v$VERSION_NAME (build $VERSION_CODE)"
+
+      - name: Check if release tag already exists
+        id: check_tag
+        run: |
+          if git rev-parse "${{ steps.version.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${{ steps.version.outputs.tag }} already exists."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "New version detected: ${{ steps.version.outputs.tag }}"
+          fi
+
+      - name: Update README version badge and latest release line
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          VER="${{ steps.version.outputs.name }}"
+          CODE="${{ steps.version.outputs.code }}"
+          sed -i -E "s|badge/versi-v[0-9A-Za-z._-]+-|badge/versi-v${VER}-|g" README.md
+          sed -i -E "s|badge/build-[0-9]+-|badge/build-${CODE}-|g" README.md
+          sed -i -E "s|\*\*Versi Saat Ini:\*\* \`v[^\`]+\` \(Build \`[0-9]+\`\)|**Versi Saat Ini:** \`v${VER}\` (Build \`${CODE}\`)|g" README.md
+          if ! git diff --quiet README.md; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add README.md
+            git commit -m "chore: update README badge to v${VER} (build ${CODE}) [skip ci]"
+            git push
+          fi
+
+      - name: Set up JDK 21
+        if: steps.check_tag.outputs.exists == 'false'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Restore debug keystore for CI build
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d '\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Setup Gradle
+        if: steps.check_tag.outputs.exists == 'false'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
+
+      - name: Build APK
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+          else
+            gradle assembleDebug --no-daemon
+          fi
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk"
+
+      - name: Extract release notes from CHANGELOG.md
+        if: steps.check_tag.outputs.exists == 'false'
+        run: |
+          TAG="${{ steps.version.outputs.tag }}"
+          awk "/^## \[${TAG}\]/{flag=1; next} /^## \[/{flag=0} flag" CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "Rilis otomatis **GeoStamp Cam ${TAG}** (Build \`${{ steps.version.outputs.code }}\`)." > release_notes.md
+          fi
+
+      - name: Create GitHub Release
+        if: steps.check_tag.outputs.exists == 'false'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: GeoStamp Cam ${{ steps.version.outputs.tag }}
+          body_path: release_notes.md
+          make_latest: "true"
+          files: dist/GeoStampCam-${{ steps.version.outputs.tag }}.apk

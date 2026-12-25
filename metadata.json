@@ -1,0 +1,6 @@
+{
+  "name": "GeoStamp Cam",
+  "description": "Kamera timestamp dengan peta street view mini, koordinat GPS lengkap, ikon bergaya Google Camera, dan kustomisasi font watermark.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
